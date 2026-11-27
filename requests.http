@@ -1,0 +1,91 @@
+@baseUrl = http://localhost:4000
+
+### 0. Health Check
+GET {{baseUrl}}/health
+
+### 1. Create or Get 1:1 Chat (Idempotent)
+# POST /chat/create
+# Input: userAId, userBId
+# Output: chatId
+POST {{baseUrl}}/chat/create
+Content-Type: application/json
+
+{
+  "userAId": "user_alice_01",
+  "userBId": "user_bob_02"
+}
+
+### 2. Send Message
+# POST /chat/:chatId/message/send
+# Input: senderId, text
+# Store message in Firestore with timestamp
+POST {{baseUrl}}/chat/{{chatId}}/message/send
+Content-Type: application/json
+
+{
+  "senderId": "user_alice_01",
+  "text": "Hello Bob! Did you see the new architecture update?"
+}
+
+### 3. Get Messages
+# GET /chat/:chatId/messages?limit=50
+# Output: List of messages ordered by timestamp
+GET {{baseUrl}}/chat/{{chatId}}/messages?limit=50&order=asc
+
+### 4. Mark Message Read
+# POST /chat/:chatId/message/:messageId/read
+# Input: userId
+# Update read receipt in Firestore
+POST {{baseUrl}}/chat/{{chatId}}/message/{{messageId}}/read
+Content-Type: application/json
+
+{
+  "userId": "user_bob_02"
+}
+
+### 5. Update Last Seen Message
+# POST /chat/:chatId/lastseen
+# Input: userId, messageId
+# Update last seen message per user in Firestore
+POST {{baseUrl}}/chat/{{chatId}}/lastseen
+Content-Type: application/json
+
+{
+  "userId": "user_bob_02",
+  "messageId": "{{messageId}}"
+}
+
+### 5b. Get Last Seen Metadata for Chat
+GET {{baseUrl}}/chat/{{chatId}}/lastseen
+
+### 6. List User Chats
+# GET /user/:userId/chats
+# Output: List of chats with member IDs from relational DB
+GET {{baseUrl}}/user/user_alice_01/chats
+
+### Bonus: Create Group Chat
+POST {{baseUrl}}/chat/group/create
+Content-Type: application/json
+
+{
+  "name": "Backend Engineers",
+  "creatorId": "user_alice_01",
+  "memberIds": ["user_bob_02", "user_charlie_03"]
+}
+
+### Bonus: Edit Message
+PUT {{baseUrl}}/chat/{{chatId}}/message/{{messageId}}
+Content-Type: application/json
+
+{
+  "senderId": "user_alice_01",
+  "text": "Hello Bob! (Updated with new details)"
+}
+
+### Bonus: Delete Message (Soft delete)
+DELETE {{baseUrl}}/chat/{{chatId}}/message/{{messageId}}
+Content-Type: application/json
+
+{
+  "senderId": "user_alice_01"
+}
